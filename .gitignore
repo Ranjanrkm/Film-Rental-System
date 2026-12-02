@@ -1,0 +1,14 @@
+# Maven build output
+/target/
+
+# Java output
+*.class
+
+# IDE files
+.idea/
+*.iml
+.vscode/
+
+# Local environment and database credentials
+.env
+/src/main/resources/db.properties
