@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@SuppressWarnings({"rawtypes", "unchecked"})
 public class CustomerService {
 
     private final CustomerRepository repository;
@@ -20,7 +21,7 @@ public class CustomerService {
 
     public Map<String, Object> memberMetadata() {
         return Map.of(
-                "key", "ranjan",
+                "key", "customers",
                 "initials", "RM",
                 "name", "Ranjan",
                 "table", "CUSTOMER",
@@ -28,7 +29,7 @@ public class CustomerService {
         );
     }
 
-    public List> tableColumns() {
+    public List tableColumns() {
         return List.of(
                 Map.of("key", "id", "label", "ID"),
                 Map.of("key", "firstName", "label", "First Name"),
@@ -40,7 +41,7 @@ public class CustomerService {
         );
     }
 
-    public List> formFields() {
+    public List formFields() {
         return List.of(
                 Map.of("key", "firstName", "label", "First Name", "type", "text", "required", true),
                 Map.of("key", "lastName", "label", "Last Name", "type", "text", "required", true),
@@ -50,13 +51,14 @@ public class CustomerService {
         );
     }
 
-    public List> listCustomers(String search, int page, int size) {
+    public List listCustomers(String search, int page, int size) {
         String term = search == null ? "" : search.trim();
         int offset = Math.max(0, page) * Math.max(1, size);
-        return repository.searchActiveCustomers(term, size, offset)
-                .stream()
-                .map(this::toRowMap)
-                .toList();
+        List result = new ArrayList<>();
+        for (Object[] row : repository.searchActiveCustomers(term, size, offset)) {
+            result.add(toRowMap(row));
+        }
+        return result;
     }
 
     public long countCustomers(String search) {
@@ -72,16 +74,16 @@ public class CustomerService {
         return rows.isEmpty() ? null : toRowMap(rows.get(0));
     }
 
-    public List> relatedGroups(Integer customerId) {
+    public List relatedGroups(Integer customerId) {
         if (customerId == null) {
             return List.of();
         }
-        List<List<Object>> rentals = new ArrayList<>();
+        List<List> rentals = new ArrayList<>();
         for (Object[] r : repository.findRentalsByCustomerId(customerId)) {
             rentals.add(List.of(r[0], r[1], r[2], r[3]));
         }
 
-        List<List<Object>> payments = new ArrayList<>();
+        List<List> payments = new ArrayList<>();
         for (Object[] p : repository.findPaymentsByCustomerId(customerId)) {
             payments.add(List.of(p[0], p[1], p[2], p[3]));
         }

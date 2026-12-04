@@ -10,12 +10,10 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
-@RequestMapping("/workspace/ranjan")
 @SuppressWarnings("rawtypes")
 public class CustomerController {
 
@@ -26,7 +24,7 @@ public class CustomerController {
     }
 
     // SCREEN 1: Customer Master Table
-    @GetMapping
+    @GetMapping({"/customers", "/workspace/customers", "/workspace/ranjan"})
     public String workspace(@RequestParam(defaultValue = "") String search,
                             @RequestParam(defaultValue = "0") int page,
                             @RequestParam(defaultValue = "10") int size,
@@ -58,7 +56,7 @@ public class CustomerController {
     }
 
     // SCREEN 2: Show Add New Customer Form
-    @GetMapping("/new")
+    @GetMapping({"/customers/new", "/workspace/customers/new"})
     public String newForm(Model model) {
         Map<String, Object> defaults = new HashMap<>();
         defaults.put("firstName", "");
@@ -67,12 +65,12 @@ public class CustomerController {
         defaults.put("storeId", "1");
         defaults.put("addressId", "5");
 
-        populateFormModel(model, "Screen 2", "Add New Customer", "/workspace/ranjan/new", "Save record", defaults, null);
+        populateFormModel(model, "Screen 2", "Add New Customer", "/workspace/customers/new", "Save record", defaults, null);
         return "record-form";
     }
 
     // SCREEN 2: Save New Customer to MySQL
-    @PostMapping("/new")
+    @PostMapping({"/customers/new", "/workspace/customers/new"})
     public String create(@RequestParam(defaultValue = "") String firstName,
                          @RequestParam(defaultValue = "") String lastName,
                          @RequestParam(defaultValue = "") String email,
@@ -83,7 +81,7 @@ public class CustomerController {
         try {
             Customer saved = service.createCustomer(firstName, lastName, email, storeId, addressId);
             redirectAttributes.addFlashAttribute("message", "Added customer " + saved.getFirstName() + " " + saved.getLastName() + " (ID: " + saved.getId() + ").");
-            return "redirect:/workspace/ranjan?selectedId=" + saved.getId();
+            return "redirect:/workspace/customers?selectedId=" + saved.getId();
         } catch (IllegalArgumentException ex) {
             Map<String, Object> values = Map.of(
                     "firstName", firstName,
@@ -92,17 +90,17 @@ public class CustomerController {
                     "storeId", storeId,
                     "addressId", addressId
             );
-            populateFormModel(model, "Screen 2", "Add New Customer", "/workspace/ranjan/new", "Save record", values, ex.getMessage());
+            populateFormModel(model, "Screen 2", "Add New Customer", "/workspace/customers/new", "Save record", values, ex.getMessage());
             return "record-form";
         }
     }
 
     // SCREEN 3: Show Edit Customer Form
-    @GetMapping("/records/{id}/edit")
+    @GetMapping("/workspace/customers/records/{id}/edit")
     public String editForm(@PathVariable Integer id, Model model) {
         Map<String, Object> row = service.findCustomerRow(id);
         if (row == null) {
-            return "redirect:/workspace/ranjan";
+            return "redirect:/workspace/customers";
         }
         Map<String, Object> values = Map.of(
                 "firstName", row.get("firstName"),
@@ -111,12 +109,12 @@ public class CustomerController {
                 "storeId", String.valueOf(row.get("storeId")),
                 "addressId", String.valueOf(row.get("addressId"))
         );
-        populateFormModel(model, "Screen 3", "Edit Customer", "/workspace/ranjan/records/" + id + "/edit", "Save changes", values, null);
+        populateFormModel(model, "Screen 3", "Edit Customer", "/workspace/customers/records/" + id + "/edit", "Save changes", values, null);
         return "record-form";
     }
 
     // SCREEN 3: Update Customer in MySQL
-    @PostMapping("/records/{id}/edit")
+    @PostMapping("/workspace/customers/records/{id}/edit")
     public String update(@PathVariable Integer id,
                          @RequestParam(defaultValue = "") String firstName,
                          @RequestParam(defaultValue = "") String lastName,
@@ -128,7 +126,7 @@ public class CustomerController {
         try {
             Customer updated = service.updateCustomer(id, firstName, lastName, email, storeId, addressId);
             redirectAttributes.addFlashAttribute("message", "Updated customer " + updated.getFirstName() + " " + updated.getLastName() + ".");
-            return "redirect:/workspace/ranjan?selectedId=" + id;
+            return "redirect:/workspace/customers?selectedId=" + id;
         } catch (IllegalArgumentException ex) {
             Map<String, Object> values = Map.of(
                     "firstName", firstName,
@@ -137,17 +135,17 @@ public class CustomerController {
                     "storeId", storeId,
                     "addressId", addressId
             );
-            populateFormModel(model, "Screen 3", "Edit Customer", "/workspace/ranjan/records/" + id + "/edit", "Save changes", values, ex.getMessage());
+            populateFormModel(model, "Screen 3", "Edit Customer", "/workspace/customers/records/" + id + "/edit", "Save changes", values, ex.getMessage());
             return "record-form";
         }
     }
 
     // SCREEN 4: Show Full Customer Details & Related Rentals/Payments
-    @GetMapping("/records/{id}")
+    @GetMapping("/workspace/customers/records/{id}")
     public String showRecords(@PathVariable Integer id, Model model) {
         Map<String, Object> row = service.findCustomerRow(id);
         if (row == null) {
-            return "redirect:/workspace/ranjan";
+            return "redirect:/workspace/customers";
         }
         List fields = List.of(
                 Map.of("label", "Customer ID", "original", row.get("id"), "finalValue", row.get("id"), "changed", false),
@@ -168,11 +166,11 @@ public class CustomerController {
     }
 
     // ARCHIVE: Soft-delete customer (active = 0)
-    @PostMapping("/archive/{id}")
+    @PostMapping("/workspace/customers/archive/{id}")
     public String archive(@PathVariable Integer id, RedirectAttributes redirectAttributes) {
         service.archiveCustomer(id);
         redirectAttributes.addFlashAttribute("message", "Customer #" + id + " archived.");
-        return "redirect:/workspace/ranjan";
+        return "redirect:/workspace/customers";
     }
 
     private void populateFormModel(Model model, String screen, String formTitle, String action,

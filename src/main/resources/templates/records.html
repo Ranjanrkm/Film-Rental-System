@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${'Show Records · ' + member.table}">Show Records</title><link rel="stylesheet" th:href="@{/styles.css}">
+</head>
+<body>
+<header class="topbar"><a th:href="@{/}">FILM RENTAL SYSTEM</a><a th:href="@{/workspace/{key}(key=${member.key},selectedId=${recordId})}">← Back to workspace</a></header>
+<main>
+    <p class="eyebrow">Screen 4 · Full record details</p>
+    <div class="detail-heading"><div><span class="table-pill" th:text="${member.table}">TABLE</span><h1 th:text="${recordTitle}">Record details</h1></div><a class="button secondary" th:href="@{/workspace/{key}/records/{id}/edit(key=${member.key},id=${recordId})}">Edit record</a></div>
+    <section class="panel">
+        <h2>Customer Fields</h2>
+        <div class="table-wrap"><table class="comparison-table">
+            <thead><tr><th>Field</th><th>Value</th></tr></thead>
+            <tbody><tr th:each="field : ${fields}">
+                <th scope="row" th:text="${field.label}">Field</th>
+                <td th:text="${field.finalValue}">Value</td>
+            </tr></tbody>
+        </table></div>
+    </section>
+    <section class="panel related-detail-panel" th:if="${!#lists.isEmpty(related)}">
+        <h2>Connected records</h2>
+        <div class="related-list">
+            <section class="related-card" th:each="group : ${related}">
+                <h3 th:text="${group.title}">Related records</h3>
+                <div class="table-wrap"><table><thead><tr><th th:each="heading : ${group.headers}" th:text="${heading}">Field</th></tr></thead><tbody>
+                <tr th:each="recordRow : ${group.rows}"><td th:each="cell : ${recordRow}" th:text="${cell}">Value</td></tr>
+                <tr th:if="${#lists.isEmpty(group.rows)}"><td class="empty" th:colspan="${group.headers.size()}">No related records found.</td></tr>
+                </tbody></table></div>
+            </section>
+        </div>
+    </section>
+    <div class="actions bottom-actions"><a class="button secondary" th:href="@{/workspace/{key}(key=${member.key},selectedId=${recordId})}">Back to member table</a></div>
+</main>
+</body>
+</html>
