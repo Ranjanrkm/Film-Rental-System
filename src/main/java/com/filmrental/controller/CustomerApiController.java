@@ -1,110 +1,83 @@
 package com.filmrental.controller;
 
-import com.filmrental.entity.Customer;
-import com.filmrental.repository.CustomerRepository;
+import com.filmrental.dto.CustomerDtos.*;
 import com.filmrental.service.CustomerService;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
 import java.util.List;
 import java.util.Map;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/customers")
-@SuppressWarnings("rawtypes")
+@CrossOrigin(origins = "*")
 public class CustomerApiController {
 
-    private final CustomerService service;
-    private final CustomerRepository repository;
+    private final CustomerService customerService;
 
-    public CustomerApiController(CustomerService service, CustomerRepository repository) {
-        this.service = service;
-        this.repository = repository;
+    public CustomerApiController(CustomerService customerService) {
+        this.customerService = customerService;
     }
 
-    // 1. Search & paginate active customers
+    // 1. Get all customers (with optional ?search=...&page=0&size=10)
     @GetMapping
-    public Map<String, Object> list(@RequestParam(defaultValue = "") String search,
-                                    @RequestParam(defaultValue = "0") int page,
-                                    @RequestParam(defaultValue = "10") int size) {
-        int safePage = Math.max(0, page);
-        int safeSize = Math.min(100, Math.max(1, size));
-        List content = service.listCustomers(search, safePage, safeSize);
-        long total = service.countCustomers(search);
-
-        Map<String, Object> response = new LinkedHashMap<>();
-        response.put("content", content);
-        response.put("page", safePage);
-        response.put("size", safeSize);
-        response.put("totalElements", total);
-        response.put("totalPages", Math.max(1, (int) Math.ceil((double) total / safeSize)));
-        return response;
+    public ResponseEntity<CustomerPageResponse> getAllCustomers(
+            @RequestParam(required = false) String search,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ResponseEntity.ok(customerService.getAllCustomers(search, page, size));
     }
 
     // 2. Get single customer profile by ID
     @GetMapping("/{id}")
-    public Map<String, Object> getById(@PathVariable Integer id) {
-        Map<String, Object> customer = service.findCustomerRow(id);
-        if (customer == null) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Customer " + id + " not found");
-        }
-        return customer;
+    public ResponseEntity<CustomerSummary> getCustomerById(@PathVariable Integer id) {
+        return ResponseEntity.ok(customerService.getCustomerById(id));
     }
 
-    // 3. Get rental history for a customer
+    // 3. Get full customer workspace details (profile + rentals + payments)
+    @GetMapping("/{id}/details")
+    public ResponseEntity<CustomerDetailResponse> getCustomerDetails(@PathVariable Integer id) {
+        return ResponseEntity.ok(customerService.getCustomerDetails(id));
+    }
+
+    // 4. Get customer rental history
     @GetMapping("/{id}/rentals")
-    public List rentals(@PathVariable Integer id) {
-        getById(id);
-        List list = new ArrayList<>();
-        for (Object[] r : repository.findRentalsByCustomerId(id)) {
-            Map<String, Object> item = new LinkedHashMap<>();
-            item.put("rentalId", ((Number) r[0]).intValue());
-            item.put("filmTitle", r[1]);
-            item.put("rentalDate", r[2]);
-            item.put("returnStatus", r[3]);
-            list.add(item);
-        }
-        return list;
+    public ResponseEntity<List<RentalHistoryItem>> getCustomerRentals(@PathVariable Integer id) {
+        return ResponseEntity.ok(customerService.getCustomerRentals(id));
     }
 
-    // 4. Get payment history for a customer
+    // 5. Get customer payment history
     @GetMapping("/{id}/payments")
-    public List payments(@PathVariable Integer id) {
-        getById(id);
-        List list = new ArrayList<>();
-        for (Object[] p : repository.findPaymentsByCustomerId(id)) {
-            Map<String, Object> item = new LinkedHashMap<>();
-            item.put("paymentId", ((Number) p[0]).intValue());
-            item.put("amount", p[1]);
-            item.put("paymentDate", p[2]);
-            item.put("rentalId", p[3]);
-            list.add(item);
-        }
-        return list;
+    public ResponseEntity<List<PaymentHistoryItem>> getCustomerPayments(@PathVariable Integer id) {
+        return ResponseEntity.ok(customerService.getCustomerPayments(id));
     }
 
-    // 5. Create a new customer (Screen 2 API)
+    // 6. Create a new customer
     @PostMapping
-    public Map<String, Object> create(@RequestBody Map<String, Object> body) {
-        try {
-            String firstName = body.get("firstName") == null ? "" : body.get("firstName").toString();
-            String lastName = body.get("lastName") == null ? "" : body.get("lastName").toString();
-            String email = body.get("email") == null ? "" : body.get("email").toString();
-            String storeId = body.get("storeId") == null ? "1" : body.get("storeId").toString();
-            String addressId = body.get("addressId") == null ? "5" : body.get("addressId").toString();
+    public ResponseEntity<CustomerSummary> createCustomer(@RequestBody CustomerRequest request) {
+        CustomerSummary created = customerService.createCustomer(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    }
 
-            Customer saved = service.createCustomer(firstName, lastName, email, storeId, addressId);
-            return service.findCustomerRow(saved.getId());
-        } catch (IllegalArgumentException ex) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
-        }
+    // 7. Update an existing customer
+    @PutMapping("/{id}")
+    public ResponseEntity<CustomerSummary> updateCustomer(
+            @PathVariable Integer id,
+            @RequestBody CustomerRequest request) {
+        return ResponseEntity.ok(customerService.updateCustomer(id, request));
+    }
+
+    // 8. Archive / deactivate customer (sets active = false)
+    @PatchMapping("/{id}/archive")
+    public ResponseEntity<CustomerSummary> archiveCustomer(@PathVariable Integer id) {
+        return ResponseEntity.ok(customerService.deactivateCustomer(id));
+    }
+
+    // 9. Delete customer (or safely archive if linked to rentals/payments)
+    @DeleteMapping("/{id}")
+    public ResponseEntity> deleteCustomer(@PathVariable Integer id) {
+        String message = customerService.deleteOrArchiveCustomer(id);
+        return ResponseEntity.ok(Map.of("message", message));
     }
 }
