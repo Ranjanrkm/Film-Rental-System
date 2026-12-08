@@ -58,4 +58,15 @@ public class CustomerDtos {
             long totalElements,
             int totalPages
     ) {}
+
+    public record MessageResponse(
+            String message
+    ) {}
+
+    public record ErrorResponse(
+            String timestamp,
+            int status,
+            String error,
+            String message
+    ) {}
 }

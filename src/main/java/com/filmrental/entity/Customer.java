@@ -60,6 +60,10 @@ public class Customer {
         this.lastUpdate = LocalDateTime.now();
     }
 
+    @Transient
+    public Integer getId() { return customerId; }
+    public void setId(Integer id) { this.customerId = id; }
+
     public Integer getCustomerId() { return customerId; }
     public void setCustomerId(Integer customerId) { this.customerId = customerId; }
 

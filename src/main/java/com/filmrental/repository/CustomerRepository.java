@@ -15,7 +15,7 @@ public interface CustomerRepository extends JpaRepository<Customer, Integer> {
 
     @Query(value = """
             SELECT c.customer_id, c.store_id, c.first_name, c.last_name, c.email,
-                   a.address, ci.city, co.country, c.active, c.create_date
+                   a.address, ci.city, co.country, c.active, c.create_date, c.address_id
             FROM customer c
             LEFT JOIN address a ON c.address_id = a.address_id
             LEFT JOIN city ci ON a.city_id = ci.city_id
@@ -47,7 +47,7 @@ public interface CustomerRepository extends JpaRepository<Customer, Integer> {
 
     @Query(value = """
             SELECT c.customer_id, c.store_id, c.first_name, c.last_name, c.email,
-                   a.address, ci.city, co.country, c.active, c.create_date
+                   a.address, ci.city, co.country, c.active, c.create_date, c.address_id
             FROM customer c
             LEFT JOIN address a ON c.address_id = a.address_id
             LEFT JOIN city ci ON a.city_id = ci.city_id
@@ -74,8 +74,6 @@ public interface CustomerRepository extends JpaRepository<Customer, Integer> {
             ORDER BY p.payment_date DESC
             """, nativeQuery = true)
     List<Object[]> findPaymentsByCustomerId(@Param("customerId") Integer customerId);
-
-    // --- Location helpers to safely handle Sakila's country -> city -> address (with GEOMETRY location) ---
 
     @Query(value = "SELECT country_id FROM country WHERE LOWER(country) = LOWER(:country) LIMIT 1", nativeQuery = true)
     Optional<Integer> findCountryIdByName(@Param("country") String country);

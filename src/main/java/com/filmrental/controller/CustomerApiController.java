@@ -7,7 +7,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/customers")
@@ -76,8 +75,8 @@ public class CustomerApiController {
 
     // 9. Delete customer (or safely archive if linked to rentals/payments)
     @DeleteMapping("/{id}")
-    public ResponseEntity> deleteCustomer(@PathVariable Integer id) {
+    public ResponseEntity<MessageResponse> deleteCustomer(@PathVariable Integer id) {
         String message = customerService.deleteOrArchiveCustomer(id);
-        return ResponseEntity.ok(Map.of("message", message));
+        return ResponseEntity.ok(new MessageResponse(message));
     }
 }
