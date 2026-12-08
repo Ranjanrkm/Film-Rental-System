@@ -1,12 +1,6 @@
 package com.filmrental.entity;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.PrePersist;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
 @Entity
@@ -16,10 +10,10 @@ public class Customer {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "customer_id")
-    private Integer id;
+    private Integer customerId;
 
     @Column(name = "store_id", nullable = false)
-    private Integer storeId;
+    private Integer storeId = 1;
 
     @Column(name = "first_name", nullable = false, length = 45)
     private String firstName;
@@ -31,7 +25,7 @@ public class Customer {
     private String email;
 
     @Column(name = "address_id", nullable = false)
-    private Integer addressId;
+    private Integer addressId = 1;
 
     @Column(name = "active", nullable = false)
     private Boolean active = true;
@@ -39,18 +33,35 @@ public class Customer {
     @Column(name = "create_date", nullable = false)
     private LocalDateTime createDate;
 
+    @Column(name = "last_update")
+    private LocalDateTime lastUpdate;
+
     @PrePersist
-    public void onCreate() {
+    protected void onCreate() {
         if (this.createDate == null) {
             this.createDate = LocalDateTime.now();
+        }
+        if (this.lastUpdate == null) {
+            this.lastUpdate = LocalDateTime.now();
+        }
+        if (this.storeId == null) {
+            this.storeId = 1;
+        }
+        if (this.addressId == null) {
+            this.addressId = 1;
         }
         if (this.active == null) {
             this.active = true;
         }
     }
 
-    public Integer getId() { return id; }
-    public void setId(Integer id) { this.id = id; }
+    @PreUpdate
+    protected void onUpdate() {
+        this.lastUpdate = LocalDateTime.now();
+    }
+
+    public Integer getCustomerId() { return customerId; }
+    public void setCustomerId(Integer customerId) { this.customerId = customerId; }
 
     public Integer getStoreId() { return storeId; }
     public void setStoreId(Integer storeId) { this.storeId = storeId; }
@@ -72,4 +83,7 @@ public class Customer {
 
     public LocalDateTime getCreateDate() { return createDate; }
     public void setCreateDate(LocalDateTime createDate) { this.createDate = createDate; }
+
+    public LocalDateTime getLastUpdate() { return lastUpdate; }
+    public void setLastUpdate(LocalDateTime lastUpdate) { this.lastUpdate = lastUpdate; }
 }
